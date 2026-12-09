@@ -5,8 +5,10 @@
 \ProvidesPackage{arbur-brand}[2026/11/21 Arbur CPA brand styles]
 
 % ---- Page --------------------------------------------------------------
-% The top margin ends at the header; \flyerheader adds the hero's height
-% below it. The bottom margin leaves room for the footer band.
+% Two pages, printed on both sides like a mailer. The front's top margin ends
+% at the header; \flyerheader adds the hero's height below it. Its bottom
+% margin leaves room for the footer band. \flyerbackpage switches to the
+% back's margins: the same header, and no footer.
 \RequirePackage[letterpaper, top=1.15in, bottom=1.25in, left=0.6in, right=0.6in]{geometry}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
@@ -53,6 +55,7 @@
 \RequirePackage{tikz}
 \RequirePackage{eso-pic}
 \RequirePackage{tabularx}
+\RequirePackage{xltabular}
 \RequirePackage{array}
 \RequirePackage{colortbl}
 \RequirePackage{enumitem}
@@ -62,14 +65,16 @@
 % ---- Unconfirmed content -------------------------------------------------
 % \tbd{text} marks anything Arwa still has to confirm: it prints on a tan
 % highlight, and while any \tbd remains the page carries a DRAFT watermark.
-% The flyer is one page, so every \tbd is typeset before the page ships out.
-% The highlight is soul's \hl, so long notes wrap across lines.
+% The flag is saved to the .aux file, so on the rerun it's already set when
+% page one ships out, even if the \tbd is on a later page. The highlight is
+% soul's \hl, so long notes wrap across lines.
 \newif\ifarbur@draft
 \sethlcolor{accenttan}
 \newcommand{\tbd}[1]{%
   \global\arbur@drafttrue
   {\color{textbody}\hl{#1}}%
 }
+\AtEndDocument{\ifarbur@draft\immediate\write\@auxout{\global\string\arbur@drafttrue}\fi}
 \AddToShipoutPictureBG{%
   \ifarbur@draft
     \AtPageCenter{%
@@ -84,6 +89,28 @@
 % top of the site: a dark-green bar, a white header with the sage mark and
 % name, and a leaf-green hero. The hero is measured, so the band fits its
 % text and the body starts just below it.
+%
+% \flyerbackpage{top bar text}{header label} starts the back: the same bar
+% and header, without the hero.
+\newcommand{\arbur@masthead}[2]{%
+  \fill[darkgreen] (current page.north west) rectangle ([yshift=-0.3in]current page.north east);
+  \node[text=bgtaupe, inner sep=0pt] at ([yshift=-0.15in]current page.north)
+    {\fontsize{8.5}{10}\selectfont #1};
+  \fill[bgtaupe] ([yshift=-1.14in]current page.north west) rectangle ([yshift=-1.15in]current page.north east);
+  \node[anchor=west, inner sep=0pt] at ([xshift=0.6in, yshift=-0.725in]current page.north west)
+    {\includegraphics[height=0.42in]{logo-mark-sage.png}\hspace{7pt}%
+     \raisebox{0.1in}{\headingfont\fontsize{21}{21}\selectfont\color{sage}Arbur CPA}};
+  \node[anchor=east, inner sep=0pt, text=darkgreen] at ([xshift=-0.6in, yshift=-0.725in]current page.north east)
+    {\fontsize{8.5}{10}\selectfont\addfontfeature{LetterSpace=15}\MakeUppercase{#2}};
+}
+\newcommand{\flyerbackpage}[2]{%
+  \newgeometry{top=1.3in, bottom=0.6in, left=0.6in, right=0.6in}%
+  \AddToShipoutPictureBG*{%
+    \begin{tikzpicture}[remember picture, overlay]
+      \arbur@masthead{#1}{#2}
+    \end{tikzpicture}%
+  }%
+}
 \newsavebox{\arbur@hero}
 \newlength{\arbur@herobottom}
 \newcommand{\flyerheader}[5]{%
@@ -94,15 +121,7 @@
   \setlength{\arbur@herobottom}{\dimexpr 1.15in + 0.62in + \ht\arbur@hero + \dp\arbur@hero\relax}%
   \AddToShipoutPictureBG*{%
     \begin{tikzpicture}[remember picture, overlay]
-      \fill[darkgreen] (current page.north west) rectangle ([yshift=-0.3in]current page.north east);
-      \node[text=bgtaupe, inner sep=0pt] at ([yshift=-0.15in]current page.north)
-        {\fontsize{8.5}{10}\selectfont #1};
-      \fill[bgtaupe] ([yshift=-1.14in]current page.north west) rectangle ([yshift=-1.15in]current page.north east);
-      \node[anchor=west, inner sep=0pt] at ([xshift=0.6in, yshift=-0.725in]current page.north west)
-        {\includegraphics[height=0.42in]{logo-mark-sage.png}\hspace{7pt}%
-         \raisebox{0.1in}{\headingfont\fontsize{21}{21}\selectfont\color{sage}Arbur CPA}};
-      \node[anchor=east, inner sep=0pt, text=darkgreen] at ([xshift=-0.6in, yshift=-0.725in]current page.north east)
-        {\fontsize{8.5}{10}\selectfont\addfontfeature{LetterSpace=15}\MakeUppercase{#2}};
+      \arbur@masthead{#1}{#2}
       \fill[bgleaf] ([yshift=-1.15in]current page.north west) rectangle ([yshift=-\arbur@herobottom]current page.north east);
       \node[anchor=north west, inner sep=0pt] at ([xshift=0.6in, yshift=-1.5in]current page.north west)
         {\usebox{\arbur@hero}};
@@ -110,6 +129,19 @@
   }%
   \vspace*{\dimexpr 0.62in + \ht\arbur@hero + \dp\arbur@hero + 0.05in\relax}%
 }
+
+% ---- U.S. and Canadian flags, side by side --------------------------------
+% \flyerflags: the site's brand-tinted flags (sage and cream, from TASK-19;
+% removed from the site in fac3e4c), each in a white mat. assets/flag-*.pdf
+% are vector PDFs printed from those SVGs with Chromium, since LaTeX can't
+% read SVG.
+\newcommand{\arbur@flag}[1]{%
+  \tikz\node[draw=bgtaupe, line width=0.75pt, fill=white, rounded corners=3pt, inner sep=5pt]
+    {\includegraphics[height=1.4in]{#1}};}
+\newcommand{\flyerflags}{%
+  \par\vspace{30pt}%
+  {\centering\arbur@flag{flag-us.pdf}\hspace{0.35in}\arbur@flag{flag-ca.pdf}\par}%
+  \vspace{16pt}}
 
 % ---- Section headings: small uppercase eyebrow + Cormorant title --------
 \newcommand{\eyebrow}[1]{%
@@ -119,31 +151,48 @@
   {\headingfont\fontsize{19}{21}\selectfont\color{darkgreen}#2\par}\vspace{6pt}}
 
 % ---- Services and pricing table -----------------------------------------
-% \begin{services} ... \service{name}{what's included}{price} ... \end{services}
+% \begin{services}{price column heading} ... \servicegroup{name}
+% \service{name}{what's included}{price} ... \end{services}
+% followed by \servicesnote{small print about the prices}. The table can break
+% across pages (xltabular is tabularx on top of longtable); the heading row
+% repeats at the top of the next page.
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\service}[3]{%
   % \leavevmode first: a color change at the very start of a cell adds a blank line
   \leavevmode{\headingfont\fontsize{12.5}{14}\selectfont\bfseries\color{darkgreen}#1} &
   \leavevmode{\color{textmuted}#2} & \raggedleft\leavevmode#3 \tabularnewline[3pt]
   \arrayrulecolor{bgtaupe}\hline\noalign{\vspace{3pt}}}
-\newenvironment{services}{%
+% \servicegroup{name} starts a group of services: a leaf-green row with the
+% group's name, spanning the table.
+\newcommand{\servicegroup}[1]{%
+  \noalign{\vspace{6pt}}%
+  \rowcolor{bgleaf}\multicolumn{3}{@{\hspace{5pt}}l}{\rule{0pt}{14pt}%
+    {\fontsize{8}{10}\selectfont\bfseries\color{darkgreen}\addfontfeature{LetterSpace=12}\MakeUppercase{#1}}}%
+  \tabularnewline[3pt]
+  \noalign{\vspace{3pt}}}
+\newenvironment{services}[1]{%
   \fontsize{9.5}{12.5}\selectfont
   \renewcommand{\arraystretch}{1.15}%
   \setlength{\tabcolsep}{5pt}%
-  \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.95in} Y >{\raggedleft\arraybackslash}p{0.95in}@{}}
+  \setlength{\LTleft}{0pt}\setlength{\LTright}{0pt}%
+  \setlength{\LTpre}{0pt}\setlength{\LTpost}{0pt}%
+  \xltabular{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.95in} Y >{\raggedleft\arraybackslash}p{1.2in}@{}}
     {\fontsize{7.5}{9}\selectfont\color{sage}\addfontfeature{LetterSpace=12}SERVICE} &
     {\fontsize{7.5}{9}\selectfont\color{sage}\addfontfeature{LetterSpace=12}WHAT'S INCLUDED} &
-    {\fontsize{7.5}{9}\selectfont\color{sage}\addfontfeature{LetterSpace=12}PRICE}\tabularnewline[2pt]
+    {\fontsize{7.5}{9}\selectfont\color{sage}\addfontfeature{LetterSpace=12}\MakeUppercase{#1}}\tabularnewline[2pt]
     \arrayrulecolor{sage}\hline\noalign{\vspace{4pt}}%
-}{\endtabularx}
+  \endhead
+}{\endxltabular}
+\newcommand{\servicesnote}[1]{%
+  \par\vspace{2pt}{\fontsize{8}{10}\selectfont\itshape\color{textmuted}#1\par}}
 
 % ---- "How it works" numbered steps ---------------------------------------
 \newlist{steps}{enumerate}{1}
 \setlist[steps]{
-  label={\headingfont\bfseries\fontsize{15}{15}\selectfont\color{sage}\arabic*},
+  label={\headingfont\bfseries\fontsize{22}{22}\selectfont\color{sage}\arabic*},
   font=\color{textbody},
-  leftmargin=22pt, labelsep=8pt, itemsep=4pt, topsep=0pt,
-  before={\fontsize{9.5}{12.5}\selectfont},
+  leftmargin=30pt, labelsep=12pt, itemsep=14pt, topsep=6pt,
+  before={\fontsize{11.5}{16}\selectfont},
 }
 
 % ---- Footer band ------------------------------------------------------------
